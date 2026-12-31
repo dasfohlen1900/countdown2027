@@ -17,7 +17,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;background:radial-gradient(
 #clock-btn:hover,#clock-btn:focus-visible{border-color:#ffc857aa;background:#141540d9;outline:none}
 #clock-btn:active{transform:scale(.97)}
 
-#tz-panel{position:fixed;top:max(62px,calc(env(safe-area-inset-top,0px) + 50px));right:max(16px,env(safe-area-inset-right,0px));z-index:6;width:min(360px,calc(100vw - 32px));max-height:min(70vh,520px);display:flex;flex-direction:column;border-radius:16px;background:#0c0d30eb;border:1px solid #ffc85744;box-shadow:0 18px 48px #00000088;backdrop-filter:blur(12px);overflow:hidden}
+#tz-panel{position:fixed;top:max(62px,calc(env(safe-area-inset-top,0px) + 50px));right:max(16px,env(safe-area-inset-right,0px));z-index:6;width:min(390px,calc(100vw - 32px));max-height:min(74vh,560px);display:flex;flex-direction:column;border-radius:16px;background:#0c0d30eb;border:1px solid #ffc85744;box-shadow:0 18px 48px #00000088;backdrop-filter:blur(12px);overflow:hidden}
 #tz-panel[hidden]{display:none!important}
 .tz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff1a}
 .tz-head h2{font-size:.82rem;font-weight:800;color:var(--gold)}
@@ -26,10 +26,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;background:radial-gradient(
 .tz-body{padding:12px 14px;overflow-y:auto;display:grid;gap:12px}
 .tz-sub{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin-bottom:6px}
 .tz-list{display:grid;gap:6px}
-.tz-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:#ffffff0a;font-size:.74rem}
+.tz-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:#ffffff0a;font-size:.72rem}
 .tz-row.is-2027{background:#ffc8571a;border:1px solid #ffc85744}
 .tz-city{font-weight:800;color:var(--text)}
-.tz-time{font-variant-numeric:tabular-nums;color:var(--soft);font-size:.7rem}
+.tz-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-variant-numeric:tabular-nums}
+.tz-time{color:var(--soft);font-size:.68rem}
+.tz-delta{color:var(--gold);font-size:.62rem;font-weight:800}
+.tz-row:not(.is-2027) .tz-delta{color:#b9b4e0cc}
 .tz-row.is-2027 .tz-time{color:var(--gold)}
 .tz-empty{font-size:.74rem;color:var(--soft);padding:6px 2px}
 
@@ -100,18 +103,29 @@ const CITIES = [
   { name: 'Kiritimati', tz: 'Pacific/Kiritimati' },
   { name: 'Apia', tz: 'Pacific/Apia' },
   { name: 'Auckland', tz: 'Pacific/Auckland' },
+  { name: 'Nukuʻalofa', tz: 'Pacific/Tongatapu' },
   { name: 'Sydney', tz: 'Australia/Sydney' },
+  { name: 'Melbourne', tz: 'Australia/Melbourne' },
+  { name: 'Perth', tz: 'Australia/Perth' },
   { name: 'Tokio', tz: 'Asia/Tokyo' },
   { name: 'Seoul', tz: 'Asia/Seoul' },
   { name: 'Peking', tz: 'Asia/Shanghai' },
+  { name: 'Singapur', tz: 'Asia/Singapore' },
   { name: 'Bangkok', tz: 'Asia/Bangkok' },
+  { name: 'Katmandu', tz: 'Asia/Kathmandu' },
   { name: 'Mumbai', tz: 'Asia/Kolkata' },
   { name: 'Dubai', tz: 'Asia/Dubai' },
   { name: 'Moskau', tz: 'Europe/Moscow' },
+  { name: 'Kairo', tz: 'Africa/Cairo' },
+  { name: 'Kapstadt', tz: 'Africa/Johannesburg' },
+  { name: 'Nordhorn', tz: 'Europe/Berlin' },
   { name: 'Berlin', tz: 'Europe/Berlin' },
   { name: 'London', tz: 'Europe/London' },
+  { name: 'Reykjavík', tz: 'Atlantic/Reykjavik' },
   { name: 'São Paulo', tz: 'America/Sao_Paulo' },
+  { name: 'Buenos Aires', tz: 'America/Argentina/Buenos_Aires' },
   { name: 'New York', tz: 'America/New_York' },
+  { name: 'Mexiko-Stadt', tz: 'America/Mexico_City' },
   { name: 'Chicago', tz: 'America/Chicago' },
   { name: 'Los Angeles', tz: 'America/Los_Angeles' },
   { name: 'Honolulu', tz: 'Pacific/Honolulu' }
@@ -128,22 +142,41 @@ const clockFormatter = new Intl.DateTimeFormat('de-DE', {
   hour12: false
 });
 
-function formatCityNow(now, tz){
-  const parts = new Intl.DateTimeFormat('de-DE', {
+function getCityParts(now, tz){
+  const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: tz,
     year: 'numeric',
-    month: 'short',
+    month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    second: '2-digit',
     hour12: false
   }).formatToParts(now);
-  const get = t => (parts.find(p => p.type === t) || {}).value || '';
-  const year = Number(get('year'));
-  return {
-    year,
-    label: `${get('day')}. ${get('month')} ${get('hour')}:${get('minute')}`
-  };
+  const get = t => Number((parts.find(p => p.type === t) || {}).value || 0);
+  const year = get('year'), month = get('month'), day = get('day');
+  const hour = get('hour'), minute = get('minute'), second = get('second');
+  const wallAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+  const target2027AsUtc = Date.UTC(2027, 0, 1, 0, 0, 0);
+  const diffSec = Math.round((target2027AsUtc - wallAsUtc) / 1000);
+
+  const label = new Intl.DateTimeFormat('de-DE', {
+    timeZone: tz,
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).format(now);
+
+  return { year, diffSec, label };
+}
+
+function formatDuration(totalSec){
+  const abs = Math.abs(totalSec);
+  const h = Math.floor(abs / 3600);
+  const m = Math.floor((abs % 3600) / 60);
+  return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
 }
 
 function updateClock(){
@@ -159,19 +192,29 @@ function renderWorldStatus(now = new Date()){
   const wait = [];
 
   for(const city of CITIES){
-    const info = formatCityNow(now, city.tz);
-    (info.year >= 2027 ? done : wait).push({ ...city, ...info });
+    const info = getCityParts(now, city.tz);
+    const entry = { ...city, ...info };
+    if(info.year >= 2027 || info.diffSec <= 0){
+      done.push(entry);
+    } else {
+      wait.push(entry);
+    }
   }
+
+  // Bereits 2027: am längsten in 2027 zuerst (diffSec am stärksten negativ)
+  done.sort((a, b) => a.diffSec - b.diffSec);
+  // Noch 2026: am nächsten an 2027 zuerst (diffSec am kleinsten positiv)
+  wait.sort((a, b) => a.diffSec - b.diffSec);
 
   $('tz-done-title').textContent = `Bereits 2027 (${done.length})`;
   $('tz-wait-title').textContent = `Noch 2026 (${wait.length})`;
 
   doneEl.innerHTML = done.length
-    ? done.map(c => `<div class="tz-row is-2027"><span class="tz-city">${c.name}</span><span class="tz-time">${c.label}</span></div>`).join('')
+    ? done.map(c => `<div class="tz-row is-2027"><span class="tz-city">${c.name}</span><span class="tz-meta"><span class="tz-time">${c.label}</span><span class="tz-delta">+${formatDuration(c.diffSec)}</span></span></div>`).join('')
     : '<div class="tz-empty">Noch keine Stadt in dieser Liste hat 2027 erreicht.</div>';
 
   waitEl.innerHTML = wait.length
-    ? wait.map(c => `<div class="tz-row"><span class="tz-city">${c.name}</span><span class="tz-time">${c.label}</span></div>`).join('')
+    ? wait.map(c => `<div class="tz-row"><span class="tz-city">${c.name}</span><span class="tz-meta"><span class="tz-time">${c.label}</span><span class="tz-delta">in ${formatDuration(c.diffSec)}</span></span></div>`).join('')
     : '<div class="tz-empty">Alle Städte haben bereits 2027! 🎉</div>';
 }
 
