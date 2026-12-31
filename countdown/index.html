@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Countdown 2027</title>
+<title>[BALD] Countdown 2027</title>
 <meta name="claude:search" content="Ein Silvester-Countdown bis 2027 mit animiertem Feuerwerk am Nachthimmel. Tippen oder Klicken zündet eigene Raketen.">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;800&display=swap" rel="stylesheet">
 <style>
@@ -201,9 +201,7 @@ function renderWorldStatus(now = new Date()){
     }
   }
 
-  // Bereits 2027: am längsten in 2027 zuerst (diffSec am stärksten negativ)
   done.sort((a, b) => a.diffSec - b.diffSec);
-  // Noch 2026: am nächsten an 2027 zuerst (diffSec am kleinsten positiv)
   wait.sort((a, b) => a.diffSec - b.diffSec);
 
   $('tz-done-title').textContent = `Bereits 2027 (${done.length})`;
@@ -253,8 +251,31 @@ function writeLocalCount(n){
   } catch {}
 }
 
+function getTitleForRemaining(leftSec){
+  if (leftSec <= 0) return '[JETZT] Frohes neues Jahr 2027!';
+  if (leftSec <= 60) return '[1M] Countdown 2027';
+  if (leftSec <= 300) return '[5M] Countdown 2027';
+  if (leftSec <= 900) return '[15M] Countdown 2027';
+  if (leftSec <= 1800) return '[30M] Countdown 2027';
+  if (leftSec <= 3600) return '[1H] Countdown 2027';
+  if (leftSec <= 7200) return '[2H] Countdown 2027';
+  if (leftSec <= 10800) return '[3H] Countdown 2027';
+  if (leftSec <= 21600) return '[6H] Countdown 2027';
+  return '[BALD] Countdown 2027';
+}
+
+let lastTitle = '';
+function updatePageTitle(leftSec){
+  const nextTitle = getTitleForRemaining(leftSec);
+  if (nextTitle !== lastTitle) {
+    lastTitle = nextTitle;
+    document.title = nextTitle;
+  }
+}
+
 function tick(){
   const left = Math.max(0, Math.ceil((target - Date.now())/1000));
+  updatePageTitle(left);
   if(!left){
     if(!party){ party = true; $('timer').hidden = true; $('msg').textContent = 'Frohes neues Jahr! 🎉'; $('msg').className = 'done'; $('msg').setAttribute('role','alert'); }
     return;
