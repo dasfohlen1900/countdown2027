@@ -12,14 +12,44 @@
 html,body{height:100%}
 body{background:var(--sky);color:var(--text);font-family:Unbounded,system-ui,sans-serif;font-weight:300}
 canvas{position:fixed;inset:0;width:100%;height:100%;background:radial-gradient(ellipse at 50% 110%,var(--glow),var(--sky) 70%);touch-action:manipulation;cursor:crosshair}
+
+#clock-btn{position:fixed;top:max(14px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:5;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;background:#0a0b2aa8;border:1px solid #ffc85744;color:var(--gold);font:800 clamp(.7rem,1.8vw,.92rem)/1.2 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;cursor:pointer;backdrop-filter:blur(8px);transition:transform 140ms ease,border-color 140ms ease,background-color 140ms ease}
+#clock-btn:hover,#clock-btn:focus-visible{border-color:#ffc857aa;background:#141540d9;outline:none}
+#clock-btn:active{transform:scale(.97)}
+
+#tz-panel{position:fixed;top:max(62px,calc(env(safe-area-inset-top,0px) + 50px));right:max(16px,env(safe-area-inset-right,0px));z-index:6;width:min(360px,calc(100vw - 32px));max-height:min(70vh,520px);display:flex;flex-direction:column;border-radius:16px;background:#0c0d30eb;border:1px solid #ffc85744;box-shadow:0 18px 48px #00000088;backdrop-filter:blur(12px);overflow:hidden}
+#tz-panel[hidden]{display:none!important}
+.tz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff1a}
+.tz-head h2{font-size:.82rem;font-weight:800;color:var(--gold)}
+.tz-close{background:transparent;border:1px solid #ffffff2b;color:var(--text);border-radius:8px;width:28px;height:28px;font:800 .9rem/1 Unbounded,system-ui,sans-serif;cursor:pointer}
+.tz-close:hover{border-color:var(--gold);color:var(--gold)}
+.tz-body{padding:12px 14px;overflow-y:auto;display:grid;gap:12px}
+.tz-sub{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin-bottom:6px}
+.tz-list{display:grid;gap:6px}
+.tz-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:#ffffff0a;font-size:.74rem}
+.tz-row.is-2027{background:#ffc8571a;border:1px solid #ffc85744}
+.tz-city{font-weight:800;color:var(--text)}
+.tz-time{font-variant-numeric:tabular-nums;color:var(--soft);font-size:.7rem}
+.tz-row.is-2027 .tz-time{color:var(--gold)}
+.tz-empty{font-size:.74rem;color:var(--soft);padding:6px 2px}
+
 main{position:relative;min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(16px,4vh,40px);padding:20px;text-align:center;pointer-events:none}
 h1{font-weight:800;font-size:clamp(4rem,22vw,15rem);line-height:1;color:var(--gold);text-shadow:0 0 40px #ffc85766}
 #timer{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:min(760px,100%);gap:8px}
 #timer b{display:block;font-weight:800;font-size:clamp(1.8rem,8vw,4.5rem);font-variant-numeric:tabular-nums}
 #timer span,p{font-size:clamp(.65rem,2.4vw,1rem);color:var(--soft)}
 #counter{font-variant-numeric:tabular-nums;letter-spacing:.03em}
-#counter b{color:var(--gold);font-weight:800}
+#counter b{display:inline-block;color:var(--gold);font-weight:800;transform-origin:50% 70%;will-change:transform}
+#counter b.pop{animation:counter-pop 220ms cubic-bezier(.22,1.4,.36,1)}
 #counter small{font-size:.75em;opacity:.8}
+@keyframes counter-pop{
+  0%{transform:scale(1)}
+  40%{transform:scale(1.28);text-shadow:0 0 18px #ffc85799}
+  100%{transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  #counter b.pop{animation:none}
+}
 [hidden]{display:none!important}
 p.done{font-weight:800;font-size:clamp(1.6rem,7vw,4rem);line-height:1.3;color:var(--text);text-shadow:0 0 30px #ffc857}
 @media(max-height:450px){h1{font-size:28vh}#timer b{font-size:11vh}}
@@ -27,6 +57,28 @@ p.done{font-weight:800;font-size:clamp(1.6rem,7vw,4rem);line-height:1.3;color:va
 </head>
 <body>
 <canvas id="c" aria-hidden="true"></canvas>
+
+<button id="clock-btn" type="button" aria-expanded="false" aria-controls="tz-panel" title="Klicken: Welche Städte haben schon 2027?">
+  <span id="clock-text">Do., 31. Dez. 2026, 00:00:00</span>
+</button>
+
+<aside id="tz-panel" hidden aria-label="Städte im Jahr 2027">
+  <div class="tz-head">
+    <h2>Wer hat schon 2027?</h2>
+    <button id="tz-close" class="tz-close" type="button" aria-label="Schließen">×</button>
+  </div>
+  <div class="tz-body">
+    <section>
+      <div class="tz-sub" id="tz-done-title">Bereits 2027</div>
+      <div class="tz-list" id="tz-done"></div>
+    </section>
+    <section>
+      <div class="tz-sub" id="tz-wait-title">Noch 2026</div>
+      <div class="tz-list" id="tz-wait"></div>
+    </section>
+  </div>
+</aside>
+
 <main>
   <h1>2027</h1>
   <div id="timer" role="timer">
@@ -43,6 +95,106 @@ const target = new Date(2027,0,1,0,0,0).getTime();
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'countdown2027_rockets_fallback';
 let party = false;
+
+const CITIES = [
+  { name: 'Kiritimati', tz: 'Pacific/Kiritimati' },
+  { name: 'Apia', tz: 'Pacific/Apia' },
+  { name: 'Auckland', tz: 'Pacific/Auckland' },
+  { name: 'Sydney', tz: 'Australia/Sydney' },
+  { name: 'Tokio', tz: 'Asia/Tokyo' },
+  { name: 'Seoul', tz: 'Asia/Seoul' },
+  { name: 'Peking', tz: 'Asia/Shanghai' },
+  { name: 'Bangkok', tz: 'Asia/Bangkok' },
+  { name: 'Mumbai', tz: 'Asia/Kolkata' },
+  { name: 'Dubai', tz: 'Asia/Dubai' },
+  { name: 'Moskau', tz: 'Europe/Moscow' },
+  { name: 'Berlin', tz: 'Europe/Berlin' },
+  { name: 'London', tz: 'Europe/London' },
+  { name: 'São Paulo', tz: 'America/Sao_Paulo' },
+  { name: 'New York', tz: 'America/New_York' },
+  { name: 'Chicago', tz: 'America/Chicago' },
+  { name: 'Los Angeles', tz: 'America/Los_Angeles' },
+  { name: 'Honolulu', tz: 'Pacific/Honolulu' }
+];
+
+const clockFormatter = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false
+});
+
+function formatCityNow(now, tz){
+  const parts = new Intl.DateTimeFormat('de-DE', {
+    timeZone: tz,
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(now);
+  const get = t => (parts.find(p => p.type === t) || {}).value || '';
+  const year = Number(get('year'));
+  return {
+    year,
+    label: `${get('day')}. ${get('month')} ${get('hour')}:${get('minute')}`
+  };
+}
+
+function updateClock(){
+  const now = new Date();
+  $('clock-text').textContent = clockFormatter.format(now);
+  if(!$('tz-panel').hidden) renderWorldStatus(now);
+}
+
+function renderWorldStatus(now = new Date()){
+  const doneEl = $('tz-done');
+  const waitEl = $('tz-wait');
+  const done = [];
+  const wait = [];
+
+  for(const city of CITIES){
+    const info = formatCityNow(now, city.tz);
+    (info.year >= 2027 ? done : wait).push({ ...city, ...info });
+  }
+
+  $('tz-done-title').textContent = `Bereits 2027 (${done.length})`;
+  $('tz-wait-title').textContent = `Noch 2026 (${wait.length})`;
+
+  doneEl.innerHTML = done.length
+    ? done.map(c => `<div class="tz-row is-2027"><span class="tz-city">${c.name}</span><span class="tz-time">${c.label}</span></div>`).join('')
+    : '<div class="tz-empty">Noch keine Stadt in dieser Liste hat 2027 erreicht.</div>';
+
+  waitEl.innerHTML = wait.length
+    ? wait.map(c => `<div class="tz-row"><span class="tz-city">${c.name}</span><span class="tz-time">${c.label}</span></div>`).join('')
+    : '<div class="tz-empty">Alle Städte haben bereits 2027! 🎉</div>';
+}
+
+function setPanelOpen(open){
+  $('tz-panel').hidden = !open;
+  $('clock-btn').setAttribute('aria-expanded', String(open));
+  if(open) renderWorldStatus(new Date());
+}
+
+$('clock-btn').addEventListener('click', e => {
+  e.stopPropagation();
+  setPanelOpen($('tz-panel').hidden);
+});
+$('tz-close').addEventListener('click', e => {
+  e.stopPropagation();
+  setPanelOpen(false);
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && !$('tz-panel').hidden) setPanelOpen(false);
+});
+
+updateClock();
+setInterval(updateClock, 250);
 
 function readLocalCount(){
   try {
@@ -85,6 +237,13 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 
+function triggerCounterPop(){
+  const el = $('rc');
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+}
+
 function renderCounter(value, mode){
   displayedCount = Math.max(displayedCount, Math.floor(value));
   writeLocalCount(displayedCount);
@@ -105,12 +264,14 @@ function explode(r){
 }
 
 c.addEventListener('pointerdown', e => {
+  if(!$('tz-panel').hidden) setPanelOpen(false);
   launch(e.clientX, e.clientY);
   queuedIncrements++;
   displayedCount++;
   writeLocalCount(displayedCount);
   $('rc').textContent = displayedCount.toLocaleString('de-DE');
   $('src').textContent = firebaseOnline ? '' : '(lokal)';
+  triggerCounterPop();
   if (typeof onRocketQueued === 'function') onRocketQueued();
 });
 
